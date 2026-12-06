@@ -1,11 +1,14 @@
 {
-    "workbench.colorTheme": "Dark+",
+    "workbench.colorTheme": "One Dark Pro Flat",
     "editor.fontFamily": "'Noto Sans Mono', 'Droid Sans Mono', 'monospace', monospace",
     "editor.guides.bracketPairs": "active",
     "window.titleBarStyle": "custom",
     "window.title": "${rootNameShort}${separator}${activeEditorShort}",
     "editor.fontSize": 12,
     "editor.formatOnSave": true,
+    "[java]": {
+        "editor.formatOnSave": false
+    },
     "editor.codeActionsOnSave": {
         "source.fixAll": "always"
     },
