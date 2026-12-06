@@ -9,6 +9,7 @@ CONV_DIR="$HOME/claude-conversations"
 FILE="/tmp/claude-backup.tar.xz"
 BUCKET="claude-pdkovacs-github-io"
 KEY="uploads/claude-backup.tar.xz"
+CONV_PREFIX="uploads/claude-conversations"
 KEEP_LOCAL=false
 
 MODE="${1:-backup}"
@@ -28,20 +29,17 @@ list_config_and_memory() {
     || true
 }
 
-list_conversations() {
-  [ -d "$CONV_DIR" ] || return 0
-  find "$CONV_DIR" -type f -name '*.md' 2>/dev/null | sed "s|^$HOME/||" || true
-}
-
-# Restore compares local mtimes against the backup using this list. Exported
-# conversations are deliberately absent: they are regenerated on every backup
-# and would always look newer, blocking every restore.
+# The tarball holds config and memory only; restore compares local mtimes
+# against it using the same list. Conversations are synced separately.
 build_file_list() {
   list_config_and_memory | sort > "$1"
 }
 
-build_backup_list() {
-  { list_config_and_memory; list_conversations; } | sort -u > "$1"
+# Additive on purpose: no --delete. An export whose transcript Claude Code has
+# cleaned up locally stays in S3, and restore never removes local files either.
+sync_conversations() {
+  local src="$1" dst="$2"
+  aws s3 sync "$src" "$dst" --no-progress --exclude '*' --include '*.md'
 }
 
 checksum_verify() {
@@ -66,8 +64,14 @@ if [[ "$MODE" == "backup" ]]; then
   [ -f "$EXPORT_SCRIPT" ] || { echo "Exporter not found: $EXPORT_SCRIPT" >&2; exit 1; }
   python3 "$EXPORT_SCRIPT"
 
-  build_backup_list "$LIST"
-  echo "Backing up $(wc -l < "$LIST") files..."
+  if [ -d "$CONV_DIR" ]; then
+    echo "Syncing conversations to s3://$BUCKET/$CONV_PREFIX/..."
+    sync_conversations "$CONV_DIR" "s3://$BUCKET/$CONV_PREFIX/" \
+      || { echo "ERROR: conversation sync to s3://$BUCKET/$CONV_PREFIX/ failed" >&2; exit 1; }
+  fi
+
+  build_file_list "$LIST"
+  echo "Backing up $(wc -l < "$LIST") config and memory files..."
 
   tar -cf - -C "$HOME" -T "$LIST" | xz -9 -T0 > "$FILE"
 
@@ -118,6 +122,10 @@ elif [[ "$MODE" == "restore" ]]; then
 
   echo "Extracting to $HOME..."
   tar -xJf "$FILE" -C "$HOME"
+
+  echo "Syncing conversations from s3://$BUCKET/$CONV_PREFIX/..."
+  mkdir -p "$CONV_DIR"
+  sync_conversations "s3://$BUCKET/$CONV_PREFIX/" "$CONV_DIR"
   echo "Done."
 
   $KEEP_LOCAL || { rm -f "$FILE"; }
