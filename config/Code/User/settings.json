@@ -1,5 +1,5 @@
 {
-    "workbench.colorTheme": "One Dark Pro Flat",
+    "workbench.colorTheme": "Solarized Light",
     "editor.fontFamily": "'Noto Sans Mono', 'Droid Sans Mono', 'monospace', monospace",
     "editor.guides.bracketPairs": "active",
     "window.titleBarStyle": "custom",
@@ -47,5 +47,6 @@
     "diffEditor.useInlineViewWhenSpaceIsLimited": false,
     "jetbrains.kotlin.hints.lambda.receivers.parameters": false,
     "jetbrains.kotlin.hints.type.function.parameter": false,
-    "gitlens.graph.details.location": "auto"
+    "gitlens.graph.details.location": "auto",
+    "claudeCode.hideOnboarding": true
 }
